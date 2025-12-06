@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>B2B Stall Sales Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #f5f5f5;
+        padding: 20px;
+        color: #333;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #2c3e50;
+      }
+
+      .summary {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .summary h2 {
+        margin-bottom: 15px;
+        color: #34495e;
+        font-size: 1.2em;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .stat-card {
+        background: #ecf0f1;
+        padding: 15px;
+        border-radius: 6px;
+        text-align: center;
+      }
+
+      .stat-value {
+        font-size: 2em;
+        font-weight: bold;
+        color: #27ae60;
+      }
+
+      .stat-label {
+        color: #7f8c8d;
+        margin-top: 5px;
+      }
+
+      .stall-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+      }
+
+      .stall-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .stall-name {
+        font-size: 1.3em;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #2c3e50;
+      }
+
+      .stall-revenue {
+        font-size: 1.8em;
+        color: #27ae60;
+        margin-bottom: 10px;
+      }
+
+      .stall-stats {
+        color: #7f8c8d;
+        font-size: 0.9em;
+      }
+
+      .leaderboard {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .leaderboard h2 {
+        margin-bottom: 15px;
+        color: #34495e;
+      }
+
+      .leaderboard-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px;
+        border-bottom: 1px solid #ecf0f1;
+      }
+
+      .leaderboard-item:last-child {
+        border-bottom: none;
+      }
+
+      .rank {
+        font-weight: bold;
+        color: #95a5a6;
+        margin-right: 10px;
+      }
+
+      .rank-1 {
+        color: #f39c12;
+      }
+      .rank-2 {
+        color: #95a5a6;
+      }
+      .rank-3 {
+        color: #cd7f32;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>B2B Stall Sales Dashboard</h1>
+
+      <div class="summary">
+        <h2>Overall Summary</h2>
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-value" id="totalRevenue">₹0</div>
+            <div class="stat-label">Total Revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="totalTransactions">0</div>
+            <div class="stat-label">Total Transactions</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="activeStalls">0</div>
+            <div class="stat-label">Active Stalls</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="avgTransaction">₹0</div>
+            <div class="stat-label">Avg Transaction</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="leaderboard">
+        <h2>Top Performing Stalls</h2>
+        <div id="leaderboardList"></div>
+      </div>
+
+      <div class="stall-grid" id="stallGrid"></div>
+    </div>
+
+    <script>
+      fetch("b2bstall-default-rtdb-export.json")
+        .then((response) => response.json())
+        .then((data) => {
+          const { leaderboard, stallNames, transactions } = data;
+
+          let totalRevenue = 0;
+          let totalTransactions = 0;
+          const stallData = [];
+
+          // Process each stall
+          for (const [stallId, revenue] of Object.entries(leaderboard)) {
+            const stallName = stallNames[stallId] || "Unknown Stall";
+            const stallTransactions = transactions[stallId] || {};
+            const transactionCount = Object.keys(stallTransactions).length;
+
+            totalRevenue += revenue;
+            totalTransactions += transactionCount;
+
+            stallData.push({
+              id: stallId,
+              name: stallName,
+              revenue: revenue,
+              transactionCount: transactionCount,
+              avgTransaction:
+                transactionCount > 0
+                  ? (revenue / transactionCount).toFixed(2)
+                  : 0,
+            });
+          }
+
+          // Sort by revenue
+          stallData.sort((a, b) => b.revenue - a.revenue);
+
+          // Update summary stats
+          document.getElementById(
+            "totalRevenue"
+          ).textContent = `₹${totalRevenue.toLocaleString()}`;
+          document.getElementById("totalTransactions").textContent =
+            totalTransactions.toLocaleString();
+          document.getElementById("activeStalls").textContent =
+            stallData.length;
+          document.getElementById("avgTransaction").textContent = `₹${(
+            totalRevenue / totalTransactions
+          ).toFixed(2)}`;
+
+          // Create leaderboard
+          const leaderboardList = document.getElementById("leaderboardList");
+          stallData.slice(0, 5).forEach((stall, index) => {
+            const item = document.createElement("div");
+            item.className = "leaderboard-item";
+            item.innerHTML = `
+                        <div>
+                            <span class="rank rank-${index + 1}">#${
+              index + 1
+            }</span>
+                            <strong>${stall.name}</strong>
+                        </div>
+                        <div style="font-weight: bold; color: #27ae60;">₹${stall.revenue.toLocaleString()}</div>
+                    `;
+            leaderboardList.appendChild(item);
+          });
+
+          // Create stall cards
+          const stallGrid = document.getElementById("stallGrid");
+          stallData.forEach((stall) => {
+            const card = document.createElement("div");
+            card.className = "stall-card";
+            card.innerHTML = `
+                        <div class="stall-name">${stall.name}</div>
+                        <div class="stall-revenue">₹${stall.revenue.toLocaleString()}</div>
+                        <div class="stall-stats">
+                            ${stall.transactionCount} transactions • Avg: ₹${
+              stall.avgTransaction
+            }
+                        </div>
+                    `;
+            stallGrid.appendChild(card);
+          });
+        })
+        .catch((error) => {
+          console.error("Error loading data:", error);
+          document.querySelector(".container").innerHTML =
+            '<h2 style="text-align: center; color: #e74c3c;">Error loading sales data. Make sure the JSON file is in the same directory.</h2>';
+        });
+    </script>
+  </body>
+</html>
